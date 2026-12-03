@@ -1,0 +1,34 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "interval_min": {
+      "type": "integer",
+      "label": "Break every (min)",
+      "description": "Minutes of sitting before it asks you to move. Research points to about every 30 minutes.",
+      "default": 30,
+      "min": 10,
+      "max": 120,
+      "step": 5
+    },
+    "break_min": {
+      "type": "integer",
+      "label": "Break length (min)",
+      "description": "How long to walk or move. 2 minutes is a good start; 5 is even better.",
+      "default": 2,
+      "min": 1,
+      "max": 10
+    },
+    "routine": {
+      "type": "boolean",
+      "label": "Daily stretch",
+      "description": "Once a day, offer a 5-minute routine of 10 easy desk moves instead of a plain break.",
+      "default": true
+    },
+    "routine_at": { "type": "time", "label": "Daily stretch from", "description": "Offered at the first break after this time.", "default": "14:00" },
+    "active_from": { "type": "time", "label": "Active from", "default": "09:00" },
+    "active_to": { "type": "time", "label": "Active until", "default": "18:00" },
+    "weekends": { "type": "boolean", "label": "Weekends too", "default": false },
+    "sound": { "type": "boolean", "label": "Sounds", "default": true }
+  }
+}

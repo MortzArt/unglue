@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unglue · stand up, move and stretch at your desk</title>
+<meta name="description" content="The 10 desk stretches of Unglue, a BUSY Bar app that gets you off your chair every 30 minutes.">
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --card: #ffffff; --ink: #1d1d1f; --ink2: #5e5e63; --line: #e7e4df; --accent: #7c4dff; --green: #1f9d55; --warn: #d9480f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111213; --card: #1a1b1d; --ink: #ececec; --ink2: #a4a4a9; --line: #2b2c2f; --accent: #c792ff; --green: #7cd992; --warn: #ffb000; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { text-align: center; margin-bottom: 30px; }
+  header img { max-width: 100%; height: 220px; image-rendering: pixelated; }
+  h1 { font-size: 42px; margin: 8px 0 4px; letter-spacing: -0.02em; }
+  .tag { color: var(--ink2); font-size: 18px; margin: 0; }
+  h2 { font-size: 23px; margin: 44px 0 10px; }
+  .muted { color: var(--ink2); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 14px 0; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .facts .card { margin: 0; }
+  .facts b { display: block; font-size: 26px; color: var(--accent); }
+  .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .move { display: flex; flex-direction: column; margin: 0; }
+  .move img { height: 150px; object-fit: contain; image-rendering: pixelated; align-self: center; margin-bottom: 8px; }
+  .move .n { font: 700 12px ui-monospace, Menlo, monospace; color: var(--ink2); letter-spacing: 0.06em; }
+  .move h3 { margin: 2px 0 4px; font-size: 18px; }
+  .pill { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; margin-right: 6px; color: var(--ink2); }
+  .move ol { padding-left: 20px; margin: 8px 0; }
+  .move li { margin: 2px 0; }
+  .safe { font-size: 14px; color: var(--warn); margin-top: auto; }
+  .warn { border-left: 4px solid var(--warn); }
+  kbd { font: 600 13px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; background: var(--card); }
+  a { color: var(--accent); }
+  ul.sources { font-size: 14px; }
+  footer { margin-top: 50px; color: var(--ink2); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="img/hero.png" alt="The Unglue figure stretching beside a desk">
+    <h1>Unglue</h1>
+    <p class="tag">Unglue yourself from the chair: a nudge every 30 minutes, and a 5-minute stretch once a day.</p>
+  </header>
+
+  <div class="facts">
+    <div class="card"><b>Every 30 min</b>stand up and move for 2 minutes. Breaking up sitting this often improved blood pressure, mood and energy in a Columbia University study.</div>
+    <div class="card"><b>Once a day</b>a 5-minute routine of 10 gentle moves, seated and standing, no equipment, fine in office clothes.</div>
+    <div class="card"><b>On your desk</b>your BUSY Bar keeps time, shows each move and what's next, and chimes when it's time.</div>
+  </div>
+
+  <h2>The daily routine</h2>
+  <p class="muted">Six moves seated, then four standing. Move slowly, breathe normally, and stretch only to mild tension. Moves done on both sides switch halfway.</p>
+
+  <div class="moves">
+    <div class="card move"><img src="img/neck.png" alt="Neck tilt"><span class="n">1 · NECK TILT</span><h3>Ear-to-shoulder neck tilt</h3><div><span class="pill">seated</span><span class="pill">15 s each side</span></div>
+      <ol><li>Sit tall, shoulders relaxed and down.</li><li>Slowly tilt your right ear toward your right shoulder until you feel a gentle stretch.</li><li>Hold, breathing normally, then switch sides.</li></ol>
+      <div class="safe">Don't pull your head or lift your shoulder to meet your ear.</div></div>
+
+    <div class="card move"><img src="img/shoulders.png" alt="Shoulder rolls"><span class="n">2 · SHLDR ROLL</span><h3>Shoulder rolls</h3><div><span class="pill">seated</span><span class="pill">30 s</span></div>
+      <ol><li>Sit tall with your arms relaxed.</li><li>Lift your shoulders toward your ears, roll them back and down.</li><li>Keep going slowly; reverse the direction halfway.</li></ol>
+      <div class="safe">Slow and smooth, neck relaxed.</div></div>
+
+    <div class="card move"><img src="img/chest.png" alt="Chest opener"><span class="n">3 · CHEST OPEN</span><h3>Seated chest opener</h3><div><span class="pill">seated</span><span class="pill">30 s</span></div>
+      <ol><li>Sit upright, away from the chair back.</li><li>Draw your shoulders back and down and open your arms to the sides.</li><li>Push your chest gently forward and up; hold 5 s, relax, repeat.</li></ol>
+      <div class="safe">Don't arch your lower back hard or tip your head back.</div></div>
+
+    <div class="card move"><img src="img/twist.png" alt="Seated twist"><span class="n">4 · TWIST</span><h3>Seated upper-body twist</h3><div><span class="pill">seated</span><span class="pill">15 s each side</span></div>
+      <ol><li>Sit upright, feet flat on the floor.</li><li>Cross your arms and reach for your opposite shoulders.</li><li>Keeping your hips still, turn your upper body to one side; hold, then the other.</li></ol>
+      <div class="safe">Twist gently. If your chair swivels, plant your feet.</div></div>
+
+    <div class="card move"><img src="img/wrists.png" alt="Wrist stretch"><span class="n">5 · WRISTS</span><h3>Wrist and forearm stretch</h3><div><span class="pill">seated</span><span class="pill">15 s each arm</span></div>
+      <ol><li>Hold one arm straight out in front of you.</li><li>With the other hand, gently bend the wrist back, fingers up.</li><li>Then gently bend it down, fingers to the floor. Switch arms.</li></ol>
+      <div class="safe">A light pull: a stretch, never tingling or numbness.</div></div>
+
+    <div class="card move"><img src="img/march.png" alt="Seated march"><span class="n">6 · MARCH</span><h3>Seated hip march</h3><div><span class="pill">seated</span><span class="pill">20 s</span></div>
+      <ol><li>Sit upright without leaning back; hold the sides of the seat.</li><li>Lift one bent knee as high as is comfortable, lower it with control.</li><li>Alternate legs.</li></ol>
+      <div class="safe">Keep your back tall.</div></div>
+
+    <div class="card move"><img src="img/reach.png" alt="Overhead reach"><span class="n">7 · REACH UP</span><h3>Overhead reach</h3><div><span class="pill">standing</span><span class="pill">30 s</span></div>
+      <ol><li>Stand tall, feet hip-width apart.</li><li>Lace your fingers and lift your straight arms overhead.</li><li>Hold 2 s, lower, and repeat.</li></ol>
+      <div class="safe">Stop at the first resistance; keep your ribs down.</div></div>
+
+    <div class="card move"><img src="img/side.png" alt="Side bend"><span class="n">8 · SIDE BEND</span><h3>Standing side bend</h3><div><span class="pill">standing</span><span class="pill">15 s each side</span></div>
+      <ol><li>Stand tall with one hand on your hip.</li><li>Reach the other arm overhead.</li><li>Lean gently toward the hand on your hip; hold, then switch.</li></ol>
+      <div class="safe">Bend straight to the side, no twisting or leaning forward.</div></div>
+
+    <div class="card move"><img src="img/arch.png" alt="Back arch"><span class="n">9 · BACK ARCH</span><h3>Standing back extension</h3><div><span class="pill">standing</span><span class="pill">20 s</span></div>
+      <ol><li>Stand tall, feet apart, hands on your lower back.</li><li>Gently lean backward to the first point of resistance.</li><li>Hold, return upright, and repeat once.</li></ol>
+      <div class="safe">Eyes forward. Skip it if it causes back or leg pain.</div></div>
+
+    <div class="card move"><img src="img/heels.png" alt="Heel raises"><span class="n">10 · HEEL RAISE</span><h3>Heel raises</h3><div><span class="pill">standing</span><span class="pill">20 s</span></div>
+      <ol><li>Stand tall, holding the desk for balance.</li><li>Rise slowly onto the balls of your feet; hold 2 s.</li><li>Lower slowly and repeat.</li></ol>
+      <div class="safe">Hold something stable, not a chair on wheels.</div></div>
+  </div>
+
+  <h2>On the BUSY Bar</h2>
+  <div class="card">
+    <p><b>While you sit</b>, the front shows the minutes to your next break and a bar that fills up, green, then amber, then red. <kbd>OK</kbd> "I just moved" starts the time again; <kbd>Start</kbd> does the stretch routine now.</p>
+    <p><b>When it's time</b>, it chimes and lights up. <kbd>Start</kbd> starts a 2-minute move timer; <kbd>Back</kbd> asks again in 5 minutes, and a second <kbd>Back</kbd> skips this one. The first break after 14:00 offers the daily stretch instead.</p>
+    <p style="margin-bottom:0"><b>During the routine</b>, a 5-second get-ready, then each move with its countdown, LEFT or RIGHT for two-sided moves, and the next move in the last 3 seconds. <kbd>OK</kbd> pauses, the <kbd>wheel</kbd> skips forward or back, <kbd>Back</kbd> stops. All times, the active hours (09:00–18:00, weekdays) and the sounds are in the app's settings.</p>
+  </div>
+
+  <h2>Safety</h2>
+  <div class="card warn">
+    <p style="margin-bottom:0"><b>Move gently.</b> These are general wellness suggestions, not medical advice, and Unglue is not a medical device. Stretch only to mild tension: never bounce or force a position. <b>Stop if you feel pain, numbness, tingling or dizziness.</b> If you have an injury, a back, neck or joint condition, are pregnant, have recently had surgery, or are unsure whether these moves suit you, check with your doctor or a physiotherapist first. Use a stable chair; if it has wheels, brace it or do the move standing. Hold on to your desk for standing moves.</p>
+  </div>
+
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li>Columbia University Irving Medical Center (Duran et al., 2023): <a href="https://www.cuimc.columbia.edu/node/25711">the antidote to prolonged sitting</a></li>
+    <li>WHO: <a href="https://www.who.int/publications/i/item/9789240015128">guidelines on physical activity and sedentary behaviour</a> (2020)</li>
+    <li>NHS: <a href="https://www.nhs.uk/live-well/exercise/sitting-exercises/">sitting exercises</a></li>
+    <li>Newcastle Hospitals NHS: <a href="https://newcastle-hospitals.nhs.uk/?p=17377">exercises at your desk</a></li>
+    <li>SafeWork NSW: <a href="https://www.safework.nsw.gov.au/resource-library/physical-health/six-simple-stretches">six simple stretches</a></li>
+    <li>Mayo Clinic: <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931">stretching: focus on flexibility</a></li>
+  </ul>
+  <p class="muted" style="font-size:14px">The 30-minute default follows NHS advice and the Columbia study; the WHO and national guidelines just say to break up sitting as often as you can, without a number. Pick what works for you in the settings.</p>
+
+  <footer>Unglue is a free, open-source app for <a href="https://busy.app">BUSY Bar</a> · <a href="https://github.com/MortzArt/unglue">source on GitHub</a> · MIT license</footer>
+</main>
+</body>
+</html>

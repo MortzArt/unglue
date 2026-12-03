@@ -4,13 +4,15 @@
   "description": "Unglue gets you off your chair. While you sit, a bar fills up from green to red; every 30 minutes it chimes and asks you to stand up and move for 2 minutes. Once a day it offers a 5-minute routine of 10 gentle desk stretches, seated then standing: a get-ready countdown, then each move with its timer, left and right sides, and what's next, with a little figure showing the move. Press OK when you've moved on your own. Active hours, weekdays, the interval and the sounds are all in the settings, and the info page shows every move.",
   "changelog": "First release.",
   "screenshots": [
-    "screenshots/front-1.png",
-    "screenshots/front-2.png",
-    "screenshots/front-3.png",
-    "screenshots/front-4.png"
+    "screenshots/front-6.png",
+    "screenshots/front-7.png",
+    "screenshots/front-8.png",
+    "screenshots/front-9.png",
+    "screenshots/front-5.png"
   ],
   "back_screenshots": [
     "screenshots/back-1.png",
-    "screenshots/back-2.png"
+    "screenshots/back-2.png",
+    "screenshots/back-3.png"
   ]
 }

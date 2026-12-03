@@ -4,12 +4,14 @@
 
 Unglue yourself from the chair. While you sit, a bar fills up from green to red; every 30 minutes the bar chimes and asks you to stand up and move. Once a day it offers a 5-minute routine of 10 gentle desk stretches, with a little figure doing each move.
 
-<img src="screenshots/front-1@8x.png" width="576" alt="Unglue, the front display">
-<img src="screenshots/front-2@8x.png" width="576" alt="Unglue, the front display">
-<img src="screenshots/front-3@8x.png" width="576" alt="Unglue, the front display">
-<img src="screenshots/front-4@8x.png" width="576" alt="Unglue, the front display">
+<img src="screenshots/front-6@8x.png" width="576" alt="Unglue, the front display">
+<img src="screenshots/front-7@8x.png" width="576" alt="Unglue, the front display">
+<img src="screenshots/front-8@8x.png" width="576" alt="Unglue, the front display">
+<img src="screenshots/front-9@8x.png" width="576" alt="Unglue, the front display">
+<img src="screenshots/front-5@8x.png" width="576" alt="Unglue, the front display">
 <img src="screenshots/back-1@8x.png" width="480" alt="Unglue, the back display">
 <img src="screenshots/back-2@8x.png" width="480" alt="Unglue, the back display">
+<img src="screenshots/back-3@8x.png" width="480" alt="Unglue, the back display">
 
 ## How to use
 

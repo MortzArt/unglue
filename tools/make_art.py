@@ -16,7 +16,8 @@ Run it with the workspace's Python (3.14 + Pillow), from the app folder:
 The .anim file is packed with the firmware's own encoder (scripts/seq2anim.py). FIRMWARE points at a copy of
 busybar-firmware; without it the copy in <workspace>/.tools is used.
 
-The figure is a small office worker: a round head with ginger hair, a mint shirt, bare arms, blue trousers, white
+The figure is a small office worker, drawn to be anybody: a round head with a short crop of ginger hair on its top,
+a straight mint shirt, bare arms, blue trousers, white
 shoes, and a violet office chair where the move is done seated. It is seen from the front or from the side,
 whichever shows the move. It stays in x 0..17 in every frame of every section; from x 18 on everything is
 transparent, that is the app's text. The sections of unglue.anim:
@@ -299,12 +300,14 @@ def at(point):
 
 # ------------------------------------------------------------------------------------------- the figure in LEDs
 
+# The hair is a short crop on the very top of the head, the same for anybody: nothing of it comes down the sides.
+# Seen from the side one more pixel of it sits at the back of the crown, which shows where the figure looks.
 HEADS = {  # by (face, lean): lean is -1, 0, 1 for a head tilted to the left, upright, to the right
-    (0, 0): [".HH.", "HHHH", "SSSS", ".SS."],
-    (1, 0): [".HH.", "HHHS", "HSSS", ".SS."],
-    (-1, 0): [".HH.", "SHHH", "SSSH", ".SS."],
-    (0, 1): ["..HH", ".SHH", "SSSH", "SSS."],
-    (0, -1): ["HH..", "HHS.", "HSSS", ".SSS"],
+    (0, 0): [".HH.", "SSSS", "SSSS", ".SS."],
+    (1, 0): [".HH.", "HSSS", "SSSS", ".SS."],
+    (-1, 0): [".HH.", "SSSH", "SSSS", ".SS."],
+    (0, 1): ["..HH", ".SSH", "SSSS", "SSS."],
+    (0, -1): ["HH..", "HSS.", "SSSS", ".SSS"],
 }
 HEAD_TONES = {"H": HAIR, "S": SKIN}
 
@@ -798,7 +801,10 @@ HEAD_R = 2.05
 
 
 def big_head(p):
-    """The layers of the head: skin, hair, and a face of two eyes (one from the side) and a smile."""
+    """
+    The layers of the head: skin, a short crop of hair on the top of it, and a face of two eyes (one from the
+    side) and a smile. The hair ends well over the ears from every side, and the face has dots and a line only.
+    """
     face, tilt = p["face"], p["tilt"]
     if tilt:  # a tilted head turns around the base of the neck
         dx, dy = turned((0, -(HEAD_R + 0.15)), tilt)
@@ -815,21 +821,23 @@ def big_head(p):
 
     skull = disc((cx, cy), HEAD_R)
     if face:
-        hair = local(lambda u, v: v < -0.95 or (v < 0.15 and u * face < 0.55) or (v < 1.0 and u * face < -1.1))
+        hair = local(lambda u, v: v < -0.95 - 0.12 * u * face)
         eyes = [box(face * 0.95 - 0.16, -0.1, face * 0.95 + 0.16, 0.5)]
         smile = path([(face * 0.75, 1.02), (face * 1.45, 0.8)], 0.14)
     else:
-        hair = local(lambda u, v: v < -0.45 - 0.5 * (1 - (u / HEAD_R) ** 2))
+        hair = local(lambda u, v: v < -0.95)
         eyes = [box(side * 0.8 - 0.16, 0.0, side * 0.8 + 0.16, 0.6) for side in (-1, 1)]
         smile = path([(-0.65, 1.0), (-0.3, 1.25), (0.3, 1.25), (0.65, 1.0)], 0.14)
     return [("skin", skull, True), ("hair", both(skull, hair), False), ("ink", local(any_of(smile, *eyes)), False)]
 
 
-def big_arm(arm, tone):
+def big_arm(arm, tone, side=False):
+    """An arm with its short sleeve. Seen from the side the sleeve is as slim as the arm, so it adds no curve to the chest."""
     points = [middle(joint) for joint in arm]
     (sx, sy), (ex, ey) = points[0], points[1]
     hand = capsule(points[2], points[3], 0.55) if len(points) == 4 else disc(points[-1], 0.68)
-    sleeve = capsule(points[0], (sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45), 0.72)
+    reach, width = (0.35, 0.56) if side else (0.45, 0.72)
+    sleeve = capsule(points[0], (sx + (ex - sx) * reach, sy + (ey - sy) * reach), width)
     return [(tone, any_of(path(points[:3], 0.5), hand), True), ("shirt", sleeve, True)]
 
 
@@ -842,17 +850,18 @@ def big_leg(leg, tone, shoe):
 def big_figure(p):
     """The layers of the figure of a pose."""
     side = p["view"] == "side"
-    arms = {"a1": big_arm(p["a1"], "skin_far" if side else "skin"), "a2": big_arm(p["a2"], "skin")}
+    arms = {"a1": big_arm(p["a1"], "skin_far" if side else "skin", side), "a2": big_arm(p["a2"], "skin", side)}
     legs = {"l1": big_leg(p["l1"], "pants_far" if side else "pants", "shoe_far" if side else "shoe"), "l2": big_leg(p["l2"], "pants", "shoe")}
     if not side:  # seen from the front the two legs are one piece of trousers
         (tone, left, _), shoe_left = legs["l1"]
         (_, right, _), shoe_right = legs["l2"]
-        seat = capsule(middle(p["l1"][0]), middle(p["l2"][0]), 0.7)
+        seat = capsule(middle(p["l1"][0]), middle(p["l2"][0]), 0.62)  # no wider than the legs: the hips do not flare
         legs = {"l1": [(tone, any_of(left, right, seat), True), shoe_left, shoe_right], "l2": []}
     behind = set(p["behind"]) | ({"a1", "l1"} if side else {"l1", "l2"})
     nx, ny = p["neck"]
     hx, hy = p["hip"]
-    torso = [("shirt", capsule((nx + 1, ny + 1.0), (hx + 1, hy + 0.2), 1.05), True)]
+    # The torso is one straight bar, as wide at the shoulders as at the hips and exactly as wide as the two legs.
+    torso = [("shirt", capsule((nx + 1, ny + 1.0), (hx + 1, hy + 0.2), 1.12), True)]
     layers = []
     for part in (legs, arms):
         for key in sorted(part):

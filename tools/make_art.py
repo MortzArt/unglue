@@ -16,10 +16,10 @@ Run it with the workspace's Python (3.14 + Pillow), from the app folder:
 The .anim file is packed with the firmware's own encoder (scripts/seq2anim.py). FIRMWARE points at a copy of
 busybar-firmware; without it the copy in <workspace>/.tools is used.
 
-The figure is a small office worker, drawn to be anybody: a round head with a short crop of ginger hair on its top,
-a straight mint shirt, bare arms, blue trousers, white
-shoes, and a violet office chair where the move is done seated. It is seen from the front or from the side,
-whichever shows the move. It stays in x 0..17 in every frame of every section; from x 18 on everything is
+The figure is a pictogram, the kind a sign at a station shows, drawn to be anybody: a plain round head, a torso
+that is one straight bar, arms and legs that are bars of even width, all of it in one mint green. It has no face,
+no hair and no clothes. A violet office chair stands under it where the move is done seated. It is seen from the
+front or from the side, whichever shows the move. It stays in x 0..17 in every frame of every section; from x 18 on everything is
 transparent, that is the app's text. The sections of unglue.anim:
   sit        loop      typing at the desk: a burst of key presses, a pause, the cursor blinking
   standup    loop      up from the chair with an arm in the air, under two arrow heads that keep rising
@@ -29,9 +29,9 @@ transparent, that is the app's text. The sections of unglue.anim:
   neck_l/r   loop      seated, from the front: the head tilts to the shoulder and holds
   shoulders  loop      seated, from the front: the shoulders go up, back, down
   chest      loop      seated, from the front: the arms open wide and the chest lifts
-  twist_l/r  loop      seated, from the front: arms crossed, the upper body and the head turn, an arrow head
+  twist_l/r  loop      seated, from the front: arms folded, the upper body turns and an elbow swings out, an arrow head
   wrists_l/r loop      seated, from the side: an arm straight out, the other hand bends its fingers up, then down
-  march      loop      seated, from the side: the near knee lifts, then the far one
+  march      loop      seated, from the side: one knee lifts, then the other
   reach      loop      standing, from the front: the hands go up and join over the head
   side_l/r   loop      standing, from the front: a hand on the hip, the other arm over the head, a lean
   arch       loop      standing, from the side: hands on the lower back, a lean backward
@@ -84,21 +84,16 @@ def nearest(value):
 
 
 # ------------------------------------------------------------------------------------------------------- colors
-# Bright LEDs on black: the parts differ by hue, not by darkness, because a dark color looks switched off.
+# Bright LEDs on black. The figure is one color from head to toe; the things around it differ from it by hue, not
+# by darkness, because a dark color looks switched off.
 
-SKIN = rgb("#FFD2A0")
-SKIN_FAR = rgb("#D08A58")  # the arm on the far side of a figure seen from the side
-HAIR = rgb("#E8641E")
-SHIRT = rgb("#2EE6A6")
-PANTS = rgb("#5C8DFF")
-PANTS_FAR = rgb("#3458C8")
-SHOE = rgb("#E6ECFF")
+BODY = rgb("#2EE6A6")
 CHAIR = rgb("#A45CFF")
 DESK = rgb("#C8A064")
 SCREEN = rgb("#7FE0FF")
 SPARK = rgb("#FFE14D")
 WHITE = rgb("#FFFFFF")
-PALETTE = {SKIN, SKIN_FAR, HAIR, SHIRT, PANTS, PANTS_FAR, SHOE, CHAIR, DESK, SCREEN, SPARK, WHITE}
+PALETTE = {BODY, CHAIR, DESK, SCREEN, SPARK, WHITE}
 
 
 class Bitmap:
@@ -170,18 +165,17 @@ def line_pixels(a, b):
 # the web page.
 #
 #   hip, neck    the left column of the bottom and of the top row of the torso, which is 2 px wide
-#   head         the top left corner of the 4x4 head; face is -1, 0, 1 (looks left, at us, right) and tilt is in
-#                degrees, clockwise
+#   head         the top left corner of the head, which is 4 px wide; tilt is in degrees, clockwise
 #   a1, a2       the arms: shoulder, elbow, hand, and fingertips where the hand matters
 #   l1, l2       the legs: hip joint, knee, foot, toe
 # Seen from the front, 1 is the limb on the left of the screen. Seen from the side, 1 is the far limb: it is drawn
-# first and in a darker tone.
+# first, behind the body.
 
 LIMBS = ("a1", "a2", "l1", "l2")
 
 
-def pose(view, head, neck, hip, a1, a2, l1, l2, face=0, tilt=0, behind=(), sleeves=True):
-    return {"view": view, "head": head, "neck": neck, "hip": hip, "a1": list(a1), "a2": list(a2), "l1": list(l1), "l2": list(l2), "face": face, "tilt": tilt, "behind": tuple(behind), "sleeves": sleeves}
+def pose(view, head, neck, hip, a1, a2, l1, l2, tilt=0, behind=()):
+    return {"view": view, "head": head, "neck": neck, "hip": hip, "a1": list(a1), "a2": list(a2), "l1": list(l1), "l2": list(l2), "tilt": tilt, "behind": tuple(behind)}
 
 
 def but(base, **changes):
@@ -300,62 +294,35 @@ def at(point):
 
 # ------------------------------------------------------------------------------------------- the figure in LEDs
 
-# The hair is a short crop on the very top of the head, the same for anybody: nothing of it comes down the sides.
-# Seen from the side one more pixel of it sits at the back of the crown, which shows where the figure looks.
-HEADS = {  # by (face, lean): lean is -1, 0, 1 for a head tilted to the left, upright, to the right
-    (0, 0): [".HH.", "SSSS", "SSSS", ".SS."],
-    (1, 0): [".HH.", "HSSS", "SSSS", ".SS."],
-    (-1, 0): [".HH.", "SSSH", "SSSS", ".SS."],
-    (0, 1): ["..HH", ".SSH", "SSSS", "SSS."],
-    (0, -1): ["HH..", "HSS.", "SSSS", ".SSS"],
-}
-HEAD_TONES = {"H": HAIR, "S": SKIN}
+# A round head, 4 px wide and 3 px high. The row under it stays unlit: head and body are one color, and the gap is
+# what makes the head a head.
+HEAD = [".XX.", "XXXX", "XXXX"]
 
 
-def draw_arm(canvas, arm, tone, sleeve=0):
-    """An arm; its first `sleeve` pixels from the shoulder on are the shirt's."""
-    joints = [at(joint) for joint in arm]
-    pixels = []
+def draw_limb(canvas, limb):
+    joints = [at(joint) for joint in limb]
     for a, b in zip(joints, joints[1:]):
-        run = line_pixels(a, b)
-        pixels += [px for px in (run if run[0] == a else run[::-1]) if px not in pixels]
-    for index, (x, y) in enumerate(pixels):
-        canvas.plot(x, y, SHIRT if index < sleeve else tone)
-
-
-def draw_leg(canvas, leg, tone):
-    joint, knee, foot, toe = (at(point) for point in leg)
-    canvas.line(joint, knee, tone)
-    canvas.line(knee, foot, tone)
-    canvas.line(foot, toe, SHOE)
+        canvas.line(a, b, BODY)
 
 
 def draw_figure(canvas, p):
-    """The figure of a pose as a stick figure: a round head with hair, a shirt, bare arms, trousers and shoes."""
+    """
+    The figure of a pose as a stick figure in one color: a round head over an unlit row, a torso 2 px wide, limbs
+    1 px wide with a foot of 1 px. Seen from the front an arm hangs one unlit column away from the torso, and a
+    line joins its shoulder to the top of the torso wherever the pose lifts or spreads the shoulders.
+    """
     side = p["view"] == "side"
-    arms = [("a1", SKIN_FAR if side else SKIN), ("a2", SKIN)]
-    legs = [("l1", PANTS_FAR if side else PANTS), ("l2", PANTS)]
-    behind = set(p["behind"]) | ({"a1", "l1"} if side else {"l1", "l2"})
-    for key, tone in legs:
-        if key in behind:
-            draw_leg(canvas, p[key], tone)
-    sleeve = (2 if side else 1) if p["sleeves"] else 0
-    for key, tone in arms:
-        if key in behind:
-            draw_arm(canvas, p[key], tone, sleeve)
+    for key in LIMBS:
+        draw_limb(canvas, p[key])
     neck, hip = at(p["neck"]), at(p["hip"])
     for x, y in line_pixels(neck, hip):
-        canvas.plot(x, y, SHIRT)
-        canvas.plot(x + 1, y, SHIRT)
-    for key, tone in legs:
-        if key not in behind:
-            draw_leg(canvas, p[key], tone)
-    lean = 0 if abs(p["tilt"]) < 12 else (1 if p["tilt"] > 0 else -1)
+        canvas.plot(x, y, BODY)
+        canvas.plot(x + 1, y, BODY)
+    if not side:
+        canvas.line(neck, at(p["a1"][0]), BODY)
+        canvas.line((neck[0] + 1, neck[1]), at(p["a2"][0]), BODY)
     hx, hy = at(p["head"])
-    canvas.stamp(HEADS[(p["face"] if not lean else 0, lean)], hx, hy, HEAD_TONES)
-    for key, tone in arms:
-        if key not in behind:
-            draw_arm(canvas, p[key], tone, sleeve)
+    canvas.stamp(HEAD, hx, hy, {"X": BODY})
 
 
 def chair_front(canvas):
@@ -389,12 +356,12 @@ STAND_F = pose("front", head=(7, 2), neck=(8, 6), hip=(8, 9),
                a1=[(7, 6), (6, 8), (6, 10)], a2=[(10, 6), (11, 8), (11, 10)],
                l1=[(8, 10), (7, 11), (7, 15), (6, 15)], l2=[(9, 10), (10, 11), (10, 15), (11, 15)])
 SIT_F = pose("front", head=(7, 4), neck=(8, 8), hip=(8, 11),
-             a1=[(7, 8), (6, 10), (7, 12)], a2=[(10, 8), (11, 10), (10, 12)],
+             a1=[(7, 8), (6, 9), (6, 12)], a2=[(10, 8), (11, 9), (11, 12)],
              l1=[(8, 12), (7, 12), (7, 15), (6, 15)], l2=[(9, 12), (10, 12), (10, 15), (11, 15)])
-STAND_S = pose("side", head=(7, 2), neck=(8, 6), hip=(8, 9), face=1,
+STAND_S = pose("side", head=(7, 2), neck=(8, 6), hip=(8, 9),
                a1=[(9, 6), (9, 8), (9, 10)], a2=[(8, 6), (8, 8), (9, 10)],
-               l1=[(8, 10), (8, 12), (8, 15), (9, 15)], l2=[(9, 10), (9, 12), (9, 15), (10, 15)])
-SIT_S = pose("side", head=(5, 4), neck=(6, 8), hip=(6, 11), face=1,
+               l1=[(8, 10), (8, 12), (8, 15), (9, 15)], l2=[(9, 10), (9, 12), (9, 15), (11, 15)])  # the foot shows which way it faces
+SIT_S = pose("side", head=(5, 4), neck=(6, 8), hip=(6, 11),
              a1=[(7, 8), (7, 10), (9, 11)], a2=[(7, 8), (7, 10), (9, 11)],
              l1=[(6, 12), (10, 12), (10, 15), (11, 15)], l2=[(6, 12), (11, 12), (11, 15), (12, 15)])
 
@@ -403,7 +370,8 @@ SIT_TYPE = but(SIT_S, head=(6, 4), a1=[(7, 8), (8, 10), (11, 10)], a2=[(7, 8), (
 
 # Standing up from the chair: lean forward, then up over the feet with one arm in the air.
 UP_LEAN = but(SIT_S, head=(7, 5), neck=(8, 8), a1=[(9, 8), (10, 10), (11, 11)], a2=[(9, 8), (10, 10), (11, 11)])
-UP_STAND = but(moved(STAND_S, dx=2), a2=[(10, 6), (12, 4), (13, 1)])
+UP_STAND = but(moved(STAND_S, dx=2), a2=[(10, 6), (13, 6), (14, 3)], l2=[(11, 10), (11, 12), (11, 15), (12, 15)])
+UP_STAND_BIG = but(UP_STAND, a2=[(10, 6), (12, 4), (13, 1)])
 
 # Walking: the two contacts are 1 px lower than the two passings.
 WALK = [
@@ -420,9 +388,9 @@ WALK = [
 ]
 
 # The inviting stretch: arms up in a wide V, a slow lean to each side.
-V_UP = but(STAND_F, a1=[(7, 6), (5, 4), (4, 1)], a2=[(10, 6), (12, 4), (13, 1)])
-V_RIGHT = but(STAND_F, head=(8, 2), neck=(9, 6), a1=[(8, 6), (6, 4), (6, 1)], a2=[(11, 6), (13, 5), (15, 2)])
-V_LEFT = but(STAND_F, head=(6, 2), neck=(7, 6), a1=[(6, 6), (4, 5), (2, 2)], a2=[(9, 6), (11, 4), (11, 1)])
+V_UP = but(STAND_F, a1=[(7, 6), (5, 5), (4, 1)], a2=[(10, 6), (12, 5), (13, 1)])
+V_RIGHT = but(STAND_F, head=(8, 2), neck=(9, 6), a1=[(8, 6), (6, 5), (6, 1)], a2=[(11, 6), (13, 5), (15, 2)])
+V_LEFT = but(STAND_F, head=(6, 2), neck=(7, 6), a1=[(6, 6), (4, 5), (2, 2)], a2=[(9, 6), (11, 5), (11, 1)])
 
 # Ready: fists up, bouncing on the toes.
 READY = but(STAND_F, a1=[(7, 6), (5, 8), (5, 6)], a2=[(10, 6), (12, 8), (12, 6)])
@@ -437,38 +405,44 @@ LAND = but(moved(STAND_F, dy=1, parts=("head", "neck", "hip")), a1=[(7, 7), (5, 
            l1=[(8, 11), (6, 12), (7, 15), (6, 15)], l2=[(9, 11), (11, 12), (10, 15), (11, 15)])
 
 # 1 Neck tilt: the ear goes to the shoulder; the shoulders stay where they are.
-NECK_TILT = but(SIT_F, head=(8, 4), tilt=35)
-# 2 Shoulder rolls: up to the ears, back, down.
-ROLL_UP = but(SIT_F, a1=[(6, 7), (6, 9), (7, 11)], a2=[(11, 7), (11, 9), (10, 11)])
-ROLL_BACK = but(SIT_F, a1=[(6, 8), (6, 10), (7, 12)], a2=[(11, 8), (11, 10), (10, 12)])
-ROLL_DOWN = but(SIT_F, a1=[(7, 9), (6, 10), (7, 12)], a2=[(10, 9), (11, 10), (10, 12)])
+NECK_TILT = but(SIT_F, head=(9, 5), tilt=35)
+# 2 Shoulder rolls: up to the ears, back (seen from the front: wide), down.
+ROLL_UP = but(SIT_F, a1=[(6, 7), (6, 9), (6, 11)], a2=[(11, 7), (11, 9), (11, 11)])
+ROLL_BIG = but(SIT_F, a1=[(7, 7), (6, 8), (6, 11)], a2=[(10, 7), (11, 8), (11, 11)])
+ROLL_BACK = but(SIT_F, a1=[(6, 8), (6, 10), (6, 12)], a2=[(11, 8), (11, 10), (11, 12)])
+ROLL_DOWN = but(SIT_F, a1=[(7, 9), (6, 10), (6, 12)], a2=[(10, 9), (11, 10), (11, 12)])
 # 3 Chest opener: the arms open wide and the chest lifts.
 CHEST_OPEN = but(moved(SIT_F, dy=-1, parts=("head", "neck")), a1=[(7, 7), (4, 8), (2, 7)], a2=[(10, 7), (13, 8), (15, 7)])
 # 4 Twist: the arms crossed, hands on the opposite shoulders; the upper body turns and the hips stay.
-# On the LEDs only the forearms are drawn, from the elbows on: they make an X on the shirt.
-CROSS = but(SIT_F, a1=[(7, 10), (7, 10), (10, 8)], a2=[(10, 10), (10, 10), (7, 8)], sleeves=False)
-TWIST = but(CROSS, head=(8, 4), face=1, neck=(9, 8), a1=[(8, 10), (8, 10), (11, 8)], a2=[(11, 10), (11, 10), (8, 8)])
+# On the LEDs the folded arms are two elbows that stick out; in the turn one tucks in and the other swings out.
+CROSS = but(SIT_F, a1=[(7, 8), (6, 10), (8, 9)], a2=[(10, 8), (11, 10), (9, 9)])
+TWIST = but(CROSS, head=(8, 4), neck=(9, 8), a1=[(8, 8), (7, 10), (9, 9)], a2=[(11, 8), (13, 10), (10, 9)])
 TWIST_BIG = but(TWIST, a1=[(8, 8), (8, 10), (11, 8)], a2=[(11, 8), (11, 10), (8, 8)])
-# 5 Wrists: one arm straight out, the other hand bends its fingers up, then down.
-WRIST_UP = but(SIT_S, a1=[(7, 8), (9, 10), (14, 7)], a2=[(7, 8), (10, 8), (13, 8), (13, 6)])
-WRIST_DOWN = but(SIT_S, a1=[(7, 8), (9, 10), (14, 9)], a2=[(7, 8), (10, 8), (13, 8), (13, 10)])
+# 5 Wrists: one arm straight out, the other hand at its wrist bends the fingers up, then down. The helping arm
+# runs one row under the straight one, so the two stay apart.
+WRIST_UP = but(SIT_S, a1=[(7, 8), (8, 10), (12, 10), (13, 9)], a2=[(7, 8), (10, 8), (13, 8), (13, 5)])
+WRIST_DOWN = but(SIT_S, a1=[(7, 8), (8, 10), (12, 10), (13, 10)], a2=[(7, 8), (10, 8), (13, 8), (13, 11)])
+WRIST_BIG = but(SIT_S, a1=[(7, 8), (9, 10), (14, 7)], a2=[(7, 8), (10, 8), (13, 8), (13, 6)])
 # 6 Hip march: the hands hold the seat, one knee lifts, then the other.
 MARCH = but(SIT_S, a1=[(7, 8), (7, 10), (7, 12)], a2=[(7, 8), (7, 10), (7, 12)])
 MARCH_NEAR = but(MARCH, l2=[(6, 12), (10, 10), (10, 13), (11, 13)])
 MARCH_FAR = but(MARCH, l1=[(6, 12), (9, 10), (9, 13), (10, 13)])
 # 7 Overhead reach: the hands joined over the head, the back straight.
-REACH = but(STAND_F, a1=[(6, 5), (6, 2), (8, 0)], a2=[(11, 5), (11, 2), (9, 0)])
+# The arms go up one unlit column away from the head and close over it.
+REACH = but(STAND_F, a1=[(7, 6), (5, 5), (5, 2), (7, 0), (8, 0)], a2=[(10, 6), (12, 5), (12, 2), (10, 0), (9, 0)])
+REACH_BIG = but(STAND_F, a1=[(6, 5), (6, 2), (8, 0)], a2=[(11, 5), (11, 2), (9, 0)])
 # 8 Side bend: a hand on the hip, the other arm overhead, a lean toward the hand on the hip.
-SIDE_UP = but(STAND_F, a1=[(6, 5), (6, 2), (6, 0)], a2=[(10, 6), (12, 8), (10, 9)])
-SIDE_LEAN = but(STAND_F, head=(10, 3), neck=(10, 6), tilt=35, a1=[(9, 5), (9, 2), (13, 0)], a2=[(12, 6), (13, 8), (10, 9)])
+SIDE_UP = but(STAND_F, a1=[(7, 6), (5, 5), (5, 2), (5, 0)], a2=[(10, 6), (12, 8), (10, 9)])
+SIDE_LEAN = but(STAND_F, head=(10, 3), neck=(10, 6), tilt=35, a1=[(9, 6), (8, 5), (8, 2), (13, 0)], a2=[(12, 6), (13, 8), (10, 9)])
+SIDE_BIG = but(SIDE_LEAN, a1=[(9, 5), (9, 2), (13, 0)])
 # 9 Back arch: the hands on the lower back, the hips forward, the shoulders back, the eyes ahead.
 ARCH_UP = but(STAND_S, a1=[(8, 6), (6, 8), (8, 9)], a2=[(8, 6), (6, 8), (8, 9)])
 ARCH = but(STAND_S, head=(5, 2), neck=(7, 6), hip=(9, 9), a1=[(7, 6), (5, 8), (8, 9)], a2=[(7, 6), (5, 8), (8, 9)],
-           l1=[(9, 10), (9, 12), (8, 15), (9, 15)], l2=[(10, 10), (10, 12), (9, 15), (10, 15)])
+           l1=[(9, 10), (9, 12), (8, 15), (9, 15)], l2=[(10, 10), (10, 12), (9, 15), (11, 15)])
 # 10 Heel raises: a hand on the desk, up on the balls of the feet.
 HEEL_DOWN = but(STAND_S, a1=[(9, 6), (11, 7), (13, 8)], a2=[(9, 6), (11, 7), (13, 8)])
 HEEL_UP = but(moved(HEEL_DOWN, dy=-1, parts=("head", "neck", "hip")), a1=[(9, 5), (11, 6), (13, 8)], a2=[(9, 5), (11, 6), (13, 8)],
-              l1=[(8, 9), (8, 11), (8, 14), (9, 15)], l2=[(9, 9), (9, 11), (9, 14), (10, 15)])
+              l1=[(8, 9), (8, 11), (8, 14), (9, 15)], l2=[(9, 9), (9, 11), (9, 14), (11, 15)])
 
 
 # ------------------------------------------------------------------------------------------- props and marks
@@ -620,30 +594,31 @@ def twist():
 
     def marks(canvas, k):
         if 18 <= k < 46:
-            chevron(canvas, 15 if k >= 22 else 14, 9)
+            chevron(canvas, 16 if k >= 22 else 15, 9)
 
     return shoot(poses, [chair_front], marks)
 
 
-def middle_seat(poses):
+def middle_seat(steps):
     """
-    The frames of a move done seated and seen from the side. The figure sits 2 px further right than at its desk:
-    its body is then in the middle of the art, where the figure seen from the front has it, and stays there when
-    the loop is mirrored.
+    The frames of a move done seated and seen from the side, from the steps of its motion. The figure sits 2 px
+    further right than at its desk: its body is then in the middle of the art, where the figure seen from the
+    front has it, and stays there when the loop is mirrored.
     """
-    return shoot([moved(p, dx=2) for p in poses], [lambda canvas: chair_side(canvas, dx=2)])
+    poses = play([(moved(key, dx=2), hold, move) for key, hold, move in steps])
+    return shoot(poses, [lambda canvas: chair_side(canvas, dx=2)])
 
 
 def wrists():
-    return middle_seat(play([(SIT_S, 4, 8), (WRIST_UP, 22, 8), (WRIST_DOWN, 22, 11)]))
+    return middle_seat([(SIT_S, 4, 8), (WRIST_UP, 22, 8), (WRIST_DOWN, 22, 11)])
 
 
 def march():
-    return middle_seat(play([(MARCH, 4, 6), (MARCH_NEAR, 9, 6), (MARCH, 5, 6), (MARCH_FAR, 8, 6)]))
+    return middle_seat([(MARCH, 4, 6), (MARCH_NEAR, 9, 6), (MARCH, 5, 6), (MARCH_FAR, 8, 6)])
 
 
 def reach():
-    return shoot(play([(STAND_F, 4, 12), (REACH, 30, 12), (STAND_F, 4, 0)]))
+    return shoot(play([(STAND_F, 4, 8), (V_UP, 0, 4), (REACH, 30, 4), (V_UP, 0, 8), (STAND_F, 4, 0)]))
 
 
 def side():
@@ -693,16 +668,15 @@ def sections():
 # The back display and the web page show the same poses four times as large. A picture is a stack of layers; a
 # layer is a shape, given as a test "is this point inside?", and what it is made of. Points are in the pixels of
 # the front display, so a pose needs no translation. Every layer gets a 1 px outline: dark on the web page, a
-# black gap on the back display, which keeps an arm in front of a shirt apart from it.
+# black gap on the back display. The figure is one color, so these gaps are what keeps an arm in front of the
+# torso, or the near leg in front of the far one, apart from it.
 
 BIG = 4  # big pixels per pixel of the front display
 BACK_W, BACK_H = 56, 72
 GROUND = 16.0  # the floor, in rows of the front display
 INK = rgb("#23263A")
-SHOE_FAR = rgb("#B4BEDF")
 MATTER = {  # what a layer is made of: its color on the web page, its gray on the back display
-    "skin": (SKIN, 255), "skin_far": (SKIN_FAR, 187), "hair": (HAIR, 102), "shirt": (SHIRT, 187),
-    "pants": (PANTS, 136), "pants_far": (PANTS_FAR, 85), "shoe": (SHOE, 238), "shoe_far": (SHOE_FAR, 170),
+    "body": (BODY, 221),
     "chair": (CHAIR, 68), "desk": (DESK, 102), "screen": (SCREEN, 204), "white": (WHITE, 255), "mark": (SPARK, 255),
     "leaf": (rgb("#3FCB6B"), 136), "pot": (rgb("#FF8A5C"), 170), "floor": (rgb("#C9CEDD"), 68),
     "ink": (INK, None),
@@ -797,84 +771,52 @@ def middle(joint):
     return (joint[0] + 0.5, joint[1] + 0.5)
 
 
-HEAD_R = 2.05
+HEAD_R = 1.75
+NECK = 2.95  # from the base of the neck to the middle of an upright head
+TORSO_R = 1.12
+ARM_R = 0.52
+LEG_R = 0.62
 
 
 def big_head(p):
     """
-    The layers of the head: skin, a short crop of hair on the top of it, and a face of two eyes (one from the
-    side) and a smile. The hair ends well over the ears from every side, and the face has dots and a line only.
+    The head: a plain disc that floats over the torso, as on a sign. It is as far over the shoulders as the head
+    of the stick figure, and a tilted head turns around the base of the neck.
     """
-    face, tilt = p["face"], p["tilt"]
-    if tilt:  # a tilted head turns around the base of the neck
-        dx, dy = turned((0, -(HEAD_R + 0.15)), tilt)
-        cx, cy = p["neck"][0] + 1 + dx, p["neck"][1] + 0.2 + dy
-    else:
-        cx, cy = p["head"][0] + 2, p["head"][1] + 2
-
-    def local(shape):  # a shape given around the middle of an upright head
-        def inside(x, y):
-            u, v = turned((x - cx, y - cy), -tilt)
-            return shape(u, v)
-
-        return inside
-
-    skull = disc((cx, cy), HEAD_R)
-    if face:
-        hair = local(lambda u, v: v < -0.95 - 0.12 * u * face)
-        eyes = [box(face * 0.95 - 0.16, -0.1, face * 0.95 + 0.16, 0.5)]
-        smile = path([(face * 0.75, 1.02), (face * 1.45, 0.8)], 0.14)
-    else:
-        hair = local(lambda u, v: v < -0.95)
-        eyes = [box(side * 0.8 - 0.16, 0.0, side * 0.8 + 0.16, 0.6) for side in (-1, 1)]
-        smile = path([(-0.65, 1.0), (-0.3, 1.25), (0.3, 1.25), (0.65, 1.0)], 0.14)
-    return [("skin", skull, True), ("hair", both(skull, hair), False), ("ink", local(any_of(smile, *eyes)), False)]
+    if p["tilt"]:
+        dx, dy = turned((0, -NECK), p["tilt"])
+        return disc((p["neck"][0] + 1 + dx, p["neck"][1] + 0.5 + dy), HEAD_R)
+    return disc((p["head"][0] + 2, p["head"][1] + 1.55), HEAD_R)
 
 
-def big_arm(arm, tone, side=False):
-    """An arm with its short sleeve. Seen from the side the sleeve is as slim as the arm, so it adds no curve to the chest."""
-    points = [middle(joint) for joint in arm]
-    (sx, sy), (ex, ey) = points[0], points[1]
-    hand = capsule(points[2], points[3], 0.55) if len(points) == 4 else disc(points[-1], 0.68)
-    reach, width = (0.35, 0.56) if side else (0.45, 0.72)
-    sleeve = capsule(points[0], (sx + (ex - sx) * reach, sy + (ey - sy) * reach), width)
-    return [(tone, any_of(path(points[:3], 0.5), hand), True), ("shirt", sleeve, True)]
+def big_arm(arm):
+    """An arm: a round bar of even width from the shoulder to the hand."""
+    return path([middle(joint) for joint in arm], ARM_R)
 
 
-def big_leg(leg, tone, shoe):
+def big_leg(leg):
+    """A leg: a round bar of even width, with a foot of the same width that is cut flat where it stands on the floor."""
     points = [middle(joint) for joint in leg]
-    foot = capsule(points[2], points[3], 0.62)
-    return [(tone, path(points[:3], 0.62), True), (shoe, both(foot, lambda x, y: y <= GROUND + 0.02 or points[2][1] < 15.4), True)]
+    foot = capsule(points[2], points[3], LEG_R)
+    return any_of(path(points[:3], LEG_R), both(foot, lambda x, y: y <= GROUND + 0.02 or points[2][1] < 15.4))
 
 
 def big_figure(p):
-    """The layers of the figure of a pose."""
+    """
+    The layers of the figure of a pose, all of them of the one body color. The torso is a straight bar with round
+    ends, as wide as the two legs side by side, and it is one piece with the legs: nothing marks a waist.
+    """
     side = p["view"] == "side"
-    arms = {"a1": big_arm(p["a1"], "skin_far" if side else "skin", side), "a2": big_arm(p["a2"], "skin", side)}
-    legs = {"l1": big_leg(p["l1"], "pants_far" if side else "pants", "shoe_far" if side else "shoe"), "l2": big_leg(p["l2"], "pants", "shoe")}
-    if not side:  # seen from the front the two legs are one piece of trousers
-        (tone, left, _), shoe_left = legs["l1"]
-        (_, right, _), shoe_right = legs["l2"]
-        seat = capsule(middle(p["l1"][0]), middle(p["l2"][0]), 0.62)  # no wider than the legs: the hips do not flare
-        legs = {"l1": [(tone, any_of(left, right, seat), True), shoe_left, shoe_right], "l2": []}
-    behind = set(p["behind"]) | ({"a1", "l1"} if side else {"l1", "l2"})
     nx, ny = p["neck"]
     hx, hy = p["hip"]
-    # The torso is one straight bar, as wide at the shoulders as at the hips and exactly as wide as the two legs.
-    torso = [("shirt", capsule((nx + 1, ny + 1.0), (hx + 1, hy + 0.2), 1.12), True)]
-    layers = []
-    for part in (legs, arms):
-        for key in sorted(part):
-            if key in behind:
-                layers += part[key]
-    layers += torso
-    for key in sorted(legs):
-        if key not in behind:
-            layers += legs[key]
-    layers += big_head(p)
-    for key in sorted(arms):
-        if key not in behind:
-            layers += arms[key]
+    torso = capsule((nx + 1, ny + 1.0), (hx + 1, hy + 0.2), TORSO_R)
+    arms = {key: big_arm(p[key]) for key in ("a1", "a2")}
+    legs = {key: big_leg(p[key]) for key in ("l1", "l2")}
+    behind = set(p["behind"]) | ({"a1", "l1"} if side else set())
+    layers = [("body", part[key], True) for part in (legs, arms) for key in sorted(part) if key in behind]
+    layers.append(("body", any_of(torso, *(legs[key] for key in sorted(legs) if key not in behind)), True))
+    layers.append(("body", big_head(p), True))
+    layers += [("body", arms[key], True) for key in sorted(arms) if key not in behind]
     return layers
 
 
@@ -951,19 +893,19 @@ def big_pictures():
     """The pictures of the moves and of the other states: name -> (layers, left edge in small pixels)."""
     return {
         "neck": (big_chair_front() + big_figure(NECK_TILT) + [mark(arrow(arc((9, 8.2), 5.0, -46, -8)))], 2),
-        "shoulders": (big_chair_front() + big_figure(ROLL_UP) + [
+        "shoulders": (big_chair_front() + big_figure(ROLL_BIG) + [
             mark(arrow(arc((3.7, 7.6), 1.1, 100, 350))), mark(arrow(arc((14.3, 7.6), 1.1, 80, -170)))], 2),
         "chest": (big_chair_front() + big_figure(CHEST_BIG) + [
             mark(arrow(arc((7.5, 8.0), 3.4, 112, 158))), mark(arrow(arc((10.5, 8.0), 3.4, 68, 22)))], 2),
         "twist": (big_chair_front() + big_figure(TWIST_BIG) + [mark(arrow(arc((10, 10.2), 4.4, 165, 35, squash=0.42)))], 2),
-        "wrists": (big_chair_side() + big_figure(WRIST_UP) + [mark(arrow(arc((13.5, 8.5), 3.2, -52, -112)))], 2.5),
+        "wrists": (big_chair_side() + big_figure(WRIST_BIG) + [mark(arrow(arc((13.5, 8.5), 3.2, -52, -112)))], 2.5),
         "march": (big_chair_side() + big_figure(MARCH_NEAR) + [mark(arrow([(13.6, 11.6), (13.6, 9.0)]))], 2.5),
-        "reach": (big_figure(REACH) + [mark(arrow([(3.6, 5.2), (3.6, 2.2)])), mark(arrow([(14.4, 5.2), (14.4, 2.2)]))], 2),
-        "side": (big_figure(SIDE_LEAN) + [mark(arrow(arc((9, 9.5), 7.8, -34, -10)))], 4.0),
+        "reach": (big_figure(REACH_BIG) + [mark(arrow([(3.6, 5.2), (3.6, 2.2)])), mark(arrow([(14.4, 5.2), (14.4, 2.2)]))], 2),
+        "side": (big_figure(SIDE_BIG) + [mark(arrow(arc((9, 9.5), 7.8, -34, -10)))], 4.0),
         "arch": (big_figure(ARCH) + [mark(arrow(arc((10, 9.5), 8.2, -118, -150)))], 1.5),
         "heels": (big_desk(top=9.0, left=13.0, right=17.6) + big_figure(HEEL_UP) + [mark(arrow([(5.6, 15.6), (5.6, 13.0)]))], 3.8),
         "sit": (big_chair_side() + big_desk(right=17.9) + big_laptop() + big_figure(SIT_TYPE), 4.1),
-        "standup": (big_chair_side() + big_figure(UP_STAND) + [mark(arrow([(15.3, 9.5), (15.3, 5.5)], 0.3, 0.95))], 3.2),
+        "standup": (big_chair_side() + big_figure(UP_STAND_BIG) + [mark(arrow([(15.3, 9.5), (15.3, 5.5)], 0.3, 0.95))], 3.2),
         "walk": (big_figure(moved(WALK[0], dx=1)) + [mark(capsule((2.6, y), (4.6 - (y % 4) / 3, y), 0.2)) for y in (7.5, 10.0, 12.5)], 2),
         "done": (big_figure(JUMP_BIG) + [mark(star(at, reach)) for at, reach in (((3.3, 5.6), 1.5), ((14.6, 6.4), 1.2), ((4.2, 14.2), 1.0), ((13.6, 13.6), 1.4))], 2),
     }

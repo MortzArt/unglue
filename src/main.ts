@@ -58,6 +58,7 @@ type Settings = {
   to: number;
   weekends: boolean;
   sound: boolean;
+  clock24: boolean;
 };
 
 function readSettings(values: SettingsValues | null): Settings {
@@ -75,6 +76,7 @@ function readSettings(values: SettingsValues | null): Settings {
     to: time(values?.active_to, "18:00"),
     weekends: values?.weekends === true,
     sound: values?.sound !== false,
+    clock24: values?.clock24 !== false,
   };
 }
 
@@ -99,6 +101,32 @@ function current(stats: Stats): Stats {
   return { day: now, breaks: 0, stretched: false, streak: stats.day === yesterday() && stats.stretched ? stats.streak : 0 };
 }
 
+/**
+ * The sitting timer, kept so that the computer helper (helper/nudge.mjs) can tell when a break is overdue while
+ * another app is open, and so that Unglue goes on counting when it is opened again. "sitStart:dueAt:dueShown", ms.
+ * Written once per sit-down and once per reminder: every write goes to flash.
+ */
+type SitState = { sitStart: number; dueAt: number; dueShown: number };
+
+function loadSit(): SitState | null {
+  const [a, b, c] = (localStorage.getItem("sit") ?? "").split(":").map(Number);
+  return a && b ? { sitStart: a, dueAt: b, dueShown: c || 0 } : null;
+}
+
+function saveSit(state: SitState): void {
+  localStorage.setItem("sit", `${state.sitStart}:${state.dueAt}:${state.dueShown}`);
+}
+
+/** The helper writes "nudge" (its time, ms) just before it opens Unglue: open on the reminder then. */
+const NUDGE_FRESH_MS = 2 * MINUTE;
+
+function takeNudge(): boolean {
+  const at = Number(localStorage.getItem("nudge") ?? "");
+  if (!at) return false;
+  localStorage.removeItem("nudge");
+  return Math.abs(Date.now() - at) < NUDGE_FRESH_MS;
+}
+
 const nowMinute = () => {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
@@ -112,6 +140,13 @@ function activeNow(s: Settings): boolean {
 }
 
 const hhmm = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
+/** The time now, for the desk clock: 14:05, or 2:05 on a 12-hour clock. */
+function clock(s: Settings): string {
+  const d = new Date();
+  const h = s.clock24 ? String(d.getHours()).padStart(2, "0") : String(d.getHours() % 12 || 12);
+  return `${h}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
 
 // ------------------------------------------------------------------------------------------------- the routine
 
@@ -183,10 +218,11 @@ function sitBar(v: View, id: string, x: number, y: number, w: number, h: number,
 function front(v: View): Element[] {
   // A drawn animation keeps playing what it started with: a new section, or the same one again, gets a new id.
   const figure: Element = { id: `fig_${v.section}_${v.take % 2}`, type: "animation", path: "animations/unglue.anim", section: v.section, loop: v.loop, x: 0, y: 0 };
-  if (v.mode === "off") return [figure, text("word", "Off", "bold", GRAY, X, -2), text("hint", `FROM ${hhmm(v.settings.from)}`, "tiny", GRAY, X, 10)];
+  // Sitting and off hours: a desk clock, so that Unglue is worth leaving open all day.
+  if (v.mode === "off") return [figure, text("word", clock(v.settings), "bold", GRAY, X, -2), text("hint", `FROM ${hhmm(v.settings.from)}`, "tiny", GRAY, X, 10)];
   if (v.mode === "sit") {
     const mins = Math.max(1, Math.ceil((v.dueAt - v.now) / MINUTE));
-    return [figure, text("word", `${mins} min`, "bold", WHITE, X, -2), ...sitBar(v, "bar", X, 11, 52, 3)];
+    return [figure, text("word", clock(v.settings), "bold", WHITE, X, -2), text("mins", `${mins}M`, "tiny", GRAY, 72, 1, { align: "top_right" }), ...sitBar(v, "bar", X, 11, 52, 3)];
   }
   if (v.mode === "due") {
     return v.offerRoutine
@@ -385,9 +421,25 @@ function main(): void {
     snoozed = false;
     sitStart = Date.now();
     dueAt = sitStart + settings.interval * MINUTE;
+    saveSit({ sitStart, dueAt, dueShown: 0 });
     motion("sit");
     render();
     timer = setTimeout(due, dueAt - Date.now());
+  }
+
+  /** Goes on with a sitting time saved before Unglue was closed, if it is from today and not over yet. */
+  function resumeSit(saved: SitState): boolean {
+    const now = Date.now();
+    if (!activeNow(settings) || saved.dueShown || saved.dueAt <= now || dayKey(new Date(saved.sitStart)) !== dayKey(new Date())) return false;
+    clearTimer();
+    mode = "sit";
+    snoozed = false;
+    sitStart = saved.sitStart;
+    dueAt = Math.min(saved.dueAt, now + settings.interval * MINUTE);
+    motion("sit");
+    render();
+    timer = setTimeout(due, dueAt - now);
+    return true;
   }
 
   function due(): void {
@@ -396,6 +448,7 @@ function main(): void {
     if (!activeNow(settings)) return sit();
     mode = "due";
     offerRoutine = routineDue();
+    saveSit({ sitStart, dueAt, dueShown: Date.now() });
     motion(offerRoutine ? "stretch" : "standup");
     console.log(`${APP}: ${offerRoutine ? "routine" : "break"} due`);
     play(SOUND.due);
@@ -420,6 +473,7 @@ function main(): void {
     mode = "sit";
     snoozed = true;
     dueAt = Date.now() + SNOOZE_MS;
+    saveSit({ sitStart, dueAt, dueShown: 0 });
     motion("sit");
     render();
     timer = setTimeout(due, SNOOZE_MS);
@@ -624,7 +678,14 @@ function main(): void {
     .finally(() => {
       if (stopped) return;
       ready = true;
-      sit();
+      const saved = loadSit();
+      if (takeNudge() && activeNow(settings)) {
+        // Opened by the computer helper: the break is overdue.
+        console.log(`${APP}: opened by the helper`);
+        sitStart = saved?.sitStart ?? Date.now() - settings.interval * MINUTE;
+        dueAt = Date.now();
+        due();
+      } else if (!saved || !resumeSit(saved)) sit();
       scheduleMinute();
     });
 }

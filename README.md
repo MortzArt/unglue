@@ -2,7 +2,9 @@
 
 # Unglue
 
-Unglue yourself from the chair. While you sit, a bar fills up from green to red; every 30 minutes the bar chimes and asks you to stand up and move. Once a day it offers a 5-minute routine of 10 gentle desk stretches, with a little figure doing each move.
+Unglue yourself from the chair. While you sit, the front shows the time and a bar that fills up from green to red; every 30 minutes the bar chimes and asks you to stand up and move. Once a day it offers a 5-minute routine of 10 gentle desk stretches, with a little figure doing each move.
+
+Like every BUSY Bar app, Unglue can only remind you while it is open. It doubles as a desk clock so that you can leave it on all day; for reminders while another app is open, run the [helper on your computer](#reminders-while-another-app-is-open).
 
 <img src="screenshots/front-6@8x.png" width="576" alt="Unglue, the front display">
 <img src="screenshots/front-7@8x.png" width="576" alt="Unglue, the front display">
@@ -26,7 +28,7 @@ Every move, with how to do it safely, is on the info page: https://mortzart.gith
 
 Change them in the BUSY Bar's local web interface.
 
-- **Break every (min)**: Minutes of sitting before it asks you to move. Research points to about every 30 minutes. Default: 30.
+- **Break every (min)**: Minutes of sitting before it asks you to move. Research points to about every 30 minutes. Unglue reminds you while it is open, so leave it on the bar as your desk clock. Default: 30.
 - **Break length (min)**: How long to walk or move. 2 minutes is a good start; 5 is even better. Default: 2.
 - **Daily stretch**: Once a day, offer a 5-minute routine of 10 easy desk moves instead of a plain break. Default: on.
 - **Daily stretch from**: Offered at the first break after this time. Default: 14:00.
@@ -34,6 +36,27 @@ Change them in the BUSY Bar's local web interface.
 - **Active until**: Default: 18:00.
 - **Weekends too**: Default: off.
 - **Sounds**: Default: on.
+- **24-hour clock**: The clock on the front. Default: on.
+
+## Reminders while another app is open
+
+An app on the BUSY Bar only runs while it is open, so Unglue can't remind you while you use another app. The helper in `helper/` fixes that: it runs on your computer, and when a break is overdue and Unglue isn't open to show it, it opens Unglue on the bar, straight on the "Stand up" screen. It follows Unglue's settings (the interval, the active hours, weekends) and its timer: a break you take in Unglue starts the count again.
+
+It does interrupt what is on the bar, a focus timer too, so it is up to you to run it.
+
+1. Install [Node.js](https://nodejs.org) 18 or newer. Nothing else is needed.
+2. Download this repository: on GitHub, press **Code**, then **Download ZIP**, and unzip it. Only the `helper` folder is used.
+3. Open a terminal in the unzipped folder and start the helper, for the way your bar is connected:
+
+   ```sh
+   node helper/nudge.mjs                                       # a BUSY Bar on USB
+   node helper/nudge.mjs --bar 192.168.1.42 --key <password>   # a BUSY Bar on Wi-Fi
+   node helper/nudge.mjs --bar 127.0.0.1:8640                  # BUSY Bar Emulator
+   ```
+
+   On Wi-Fi, put your bar's own IP address in place of `192.168.1.42`: it is on the **Network** page of the bar's web interface. `--key` is the HTTP API password, if you set one there; leave it out if not.
+
+Leave the terminal open while you work; Ctrl+C stops the helper. It only reminds you while your computer is awake. It only talks to the bar: it reads Unglue's settings and timer, leaves Unglue a note that the break is overdue, and opens it.
 
 ## Build and install
 

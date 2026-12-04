@@ -56,7 +56,19 @@ It does interrupt the app that is on the bar, so it is up to you to run it. It n
 
    On Wi-Fi, put your bar's own IP address in place of `192.168.1.42`: it is on the **Network** page of the bar's web interface. `--key` is the HTTP API password, if you set one there; leave it out if not.
 
-Leave the terminal open while you work; Ctrl+C stops the helper. It only reminds you while your computer is awake. It only talks to the bar: it reads Unglue's settings and timer, leaves Unglue a note that the break is overdue, and opens it.
+Leave the terminal open while you work; Ctrl+C stops the helper. It only reminds you while your computer is awake. It talks to the bar only: it reads Unglue's settings and timer, leaves Unglue a note that the break is overdue, and opens it.
+
+When it opens Unglue at the first break after your stretch time, and you haven't stretched yet that day, Unglue opens on the daily stretch instead of a plain break.
+
+### On your phone too
+
+The helper can also send each reminder to your phone, so you get it even away from your desk. It uses [ntfy](https://ntfy.sh), a free notification service that needs no account:
+
+1. Install the free **ntfy** app on your phone (App Store or Google Play).
+2. In the app, tap **+** and subscribe to a topic with a name nobody would guess, like `unglue-desk-7q2x9`: anyone who knows the name can read it.
+3. Start the helper with the same name: `node helper/nudge.mjs --ntfy unglue-desk-7q2x9` (add `--bar` and `--key` as above if your bar is on Wi-Fi).
+
+You then get "Time to move" for a break and "Daily stretch" for the stretch, at the moment the helper opens Unglue on the bar. The helper sends only that title and one line, to your topic on ntfy.sh.
 
 ## Build and install
 

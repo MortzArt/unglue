@@ -12,8 +12,10 @@
 //   node helper/nudge.mjs                                       # a BUSY Bar on USB (10.0.4.20)
 //   node helper/nudge.mjs --bar 192.168.1.42 --key <password>   # a BUSY Bar on Wi-Fi
 //   node helper/nudge.mjs --bar 127.0.0.1:8640                  # BUSY Bar Emulator
+//   node helper/nudge.mjs --ntfy <topic>                        # also tell your phone (the free ntfy app)
 //
-// Node.js 18 or newer, nothing else. It only talks to the bar. Stop it with Ctrl+C.
+// Node.js 18 or newer, nothing else. It only talks to the bar, and with --ntfy to ntfy.sh: the reminder's title and
+// one line, to the topic you chose, nothing else. Stop it with Ctrl+C.
 
 import http from "node:http";
 
@@ -28,6 +30,7 @@ function parseArgs(argv) {
     bar: process.env.UNGLUE_BAR || "10.0.4.20",
     key: process.env.UNGLUE_KEY || "",
     every: 30,
+    ntfy: process.env.UNGLUE_NTFY || "",
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -39,6 +42,7 @@ function parseArgs(argv) {
     if (arg === "--bar") opts.bar = value();
     else if (arg === "--key") opts.key = value();
     else if (arg === "--every") opts.every = Number(value());
+    else if (arg === "--ntfy") opts.ntfy = value();
     else if (arg === "--help" || arg === "-h") {
       console.log(`Opens Unglue on the BUSY Bar when a break is overdue and another app is open.
 
@@ -46,11 +50,13 @@ function parseArgs(argv) {
 
   --bar    the BUSY Bar's address. Default 10.0.4.20 (on USB). Wi-Fi: its IP. Emulator: 127.0.0.1:8640
   --key    the bar's HTTP API password, if it has one (Wi-Fi). Or set UNGLUE_KEY
-  --every  how often to look, in seconds. Default 30`);
+  --every  how often to look, in seconds. Default 30
+  --ntfy   also send each reminder to your phone: the ntfy topic you subscribed to in the ntfy app. Or set UNGLUE_NTFY`);
       process.exit(0);
     } else fail(`unknown option ${arg} (--help lists them)`);
   }
   if (!(opts.every >= 5)) fail("--every is at least 5 seconds");
+  if (opts.ntfy && !/^[A-Za-z0-9_-]{1,64}$/.test(opts.ntfy)) fail("--ntfy takes a topic name: letters, digits, - and _ only");
   opts.bar = opts.bar.replace(/^https?:\/\//, "").replace(/\/+$/, "");
   return opts;
 }
@@ -108,7 +114,7 @@ async function barTime() {
   const m = stamp.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
   if (!m) throw new Error(`the BUSY Bar's time came back as "${stamp}"`);
   const weekday = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
-  return { now: Date.parse(stamp), weekday, minute: +m[4] * 60 + +m[5] };
+  return { now: Date.parse(stamp), weekday, minute: +m[4] * 60 + +m[5], day: `${m[1]}${m[2]}${m[3]}` };
 }
 
 const minuteOf = (text, fallback) => {
@@ -122,7 +128,16 @@ async function settings() {
   if (!body) return { installed: status !== 404 && status !== 400 ? null : false };
   const v = body.values ?? {};
   const interval = Math.min(120, Math.max(10, Number(v.interval_min) || 30));
-  return { installed: true, interval, from: minuteOf(v.active_from, "09:00"), to: minuteOf(v.active_to, "18:00"), weekends: v.weekends === true };
+  return {
+    installed: true,
+    interval,
+    from: minuteOf(v.active_from, "09:00"),
+    to: minuteOf(v.active_to, "18:00"),
+    weekends: v.weekends === true,
+    break: Math.min(10, Math.max(1, Number(v.break_min) || 2)),
+    routine: v.routine !== false,
+    routineAt: minuteOf(v.routine_at, "14:00"),
+  };
 }
 
 const active = (s, t) => {
@@ -153,6 +168,32 @@ async function busySession() {
   if (!snap || !snap.type || snap.type === "NOT_STARTED") return "none";
   if (snap.type === "INTERVAL" && Number(snap.current_interval) % 2 === 1 && !snap.is_paused) return "rest";
   return "work";
+}
+
+/** Unglue offers its daily stretch at the first break after its time, until it is done that day. */
+function stretchDue(s, t, store) {
+  const [day, , stretched] = String(store.data.stats ?? "").split(":");
+  return s.routine && t.minute >= s.routineAt && !(day === t.day && stretched === "1");
+}
+
+/** The reminder on the phone too, through ntfy.sh. A failure is only logged: the bar has the reminder anyway. */
+async function notifyPhone(stretch, s) {
+  if (!opts.ntfy) return;
+  const [title, message, tags] = stretch
+    ? ["Daily stretch", "10 easy desk moves, about 5 minutes. Unglue is open on your BUSY Bar.", "person_in_lotus_position"]
+    : ["Time to move", `Stand up and walk for ${s.break} min. Refill water?`, "walking"];
+  try {
+    const res = await fetch(`https://ntfy.sh/${opts.ntfy}`, {
+      method: "POST",
+      headers: { Title: title, Tags: tags, Priority: "high" },
+      body: message,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`ntfy.sh answered ${res.status}`);
+    say(`Sent "${title}" to your phone.`);
+  } catch (err) {
+    say(`Couldn't reach your phone through ntfy.sh (${err?.cause?.code ?? err?.message ?? err}).`);
+  }
 }
 
 const startedAt = { bar: 0 };
@@ -203,7 +244,9 @@ async function tick() {
   if (launch.status === 409) return; // something with priority (a session that just started) has the bar: next time
   if (!launch.ok) throw new Error(`the BUSY Bar didn't open Unglue (${launch.status})`);
   lastNudge = t.now;
-  say("Break overdue: opened Unglue on the bar.");
+  const stretch = stretchDue(s, t, store);
+  say(stretch ? "Stretch time: opened Unglue on the bar." : "Break overdue: opened Unglue on the bar.");
+  await notifyPhone(stretch, s);
 }
 
 async function loop() {

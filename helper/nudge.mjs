@@ -180,7 +180,7 @@ function stretchDue(s, t, store) {
 async function notifyPhone(stretch, s) {
   if (!opts.ntfy) return;
   const [title, message, tags] = stretch
-    ? ["Daily stretch", "10 easy desk moves, about 5 minutes. Unglue is open on your BUSY Bar.", "person_in_lotus_position"]
+    ? ["Daily stretch", "10 easy desk moves, about 5 minutes. Unglue is open on your BUSY Bar.", "muscle"]
     : ["Time to move", `Stand up and walk for ${s.break} min. Refill water?`, "walking"];
   try {
     const res = await fetch(`https://ntfy.sh/${opts.ntfy}`, {

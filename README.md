@@ -42,7 +42,7 @@ Change them in the BUSY Bar's local web interface.
 
 An app on the BUSY Bar only runs while it is open, so Unglue can't remind you while you use another app. The helper in `helper/` fixes that: it runs on your computer, and when a break is overdue and Unglue isn't open to show it, it opens Unglue on the bar, straight on the "Stand up" screen. It follows Unglue's settings (the interval, the active hours, weekends) and its timer: a break you take in Unglue starts the count again.
 
-It does interrupt what is on the bar, a focus timer too, so it is up to you to run it.
+It does interrupt the app that is on the bar, so it is up to you to run it. It never interrupts a BUSY session (the focus timer you start on the bar or in the BUSY app): while one runs, no app can open, so the helper waits and reminds you as soon as the session ends if you sat through it. The rest phase of an interval session counts as a break.
 
 1. Install [Node.js](https://nodejs.org) 18 or newer. Nothing else is needed.
 2. Download this repository: on GitHub, press **Code**, then **Download ZIP**, and unzip it. Only the `helper` folder is used.

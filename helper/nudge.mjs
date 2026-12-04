@@ -5,6 +5,10 @@
 // sitting timer on the bar, and when a break is overdue and Unglue is not open to show it, opens Unglue on the
 // "Stand up" screen. It follows Unglue's own settings (break interval, active hours, weekends).
 //
+// A BUSY session (the focus timer started from the bar or the BUSY app) takes the whole bar: no app can open while it
+// runs. So the helper waits until the session ends, then reminds you if you sat through it. A rest phase of an
+// interval session counts as a break.
+//
 //   node helper/nudge.mjs                                       # a BUSY Bar on USB (10.0.4.20)
 //   node helper/nudge.mjs --bar 192.168.1.42 --key <password>   # a BUSY Bar on Wi-Fi
 //   node helper/nudge.mjs --bar 127.0.0.1:8640                  # BUSY Bar Emulator
@@ -119,8 +123,20 @@ function sitState(store) {
   return a && b ? { sitStart: a, dueAt: b, dueShown: c || 0 } : null;
 }
 
+/** The BUSY timer: "work" while a session runs, "rest" in an interval session's rest phase, otherwise "none". */
+async function busySession() {
+  const { body } = await json("/api/busy/snapshot");
+  const snap = body?.snapshot;
+  if (!snap || !snap.type || snap.type === "NOT_STARTED") return "none";
+  if (snap.type === "INTERVAL" && Number(snap.current_interval) % 2 === 1 && !snap.is_paused) return "rest";
+  return "work";
+}
+
 const startedAt = { bar: 0 };
 let lastNudge = 0;
+/** The last time the helper saw an interval session's rest phase: a break, as good as one Unglue counted. */
+let lastRest = 0;
+let waitingSaid = false;
 let lastProblem = "";
 
 const say = (message) => console.log(`${new Date().toLocaleTimeString()}  ${message}`);
@@ -131,17 +147,26 @@ async function tick() {
   if (!s.installed) throw new Error("the BUSY Bar didn't give Unglue's settings");
   const t = await barTime();
   if (!startedAt.bar) startedAt.bar = t.now;
+  const session = await busySession();
+  if (session === "rest") lastRest = t.now;
   if (!active(s, t)) return;
 
   const store = await readStore();
   const state = sitState(store);
   // Unglue's own timer while it is counting; otherwise an interval after the latest of: sitting down, a reminder
-  // Unglue showed, this helper starting, this helper's last nudge.
-  const counting = state && !state.dueShown && state.sitStart >= lastNudge && state.dueAt >= startedAt.bar;
+  // Unglue showed, this helper starting, this helper's last nudge, a session's rest phase.
+  const counting = state && !state.dueShown && state.sitStart >= Math.max(lastNudge, lastRest) && state.dueAt >= startedAt.bar;
   const next = counting
     ? state.dueAt
-    : Math.max(state?.sitStart ?? 0, state?.dueShown ?? 0, startedAt.bar, lastNudge) + s.interval * MINUTE;
+    : Math.max(state?.sitStart ?? 0, state?.dueShown ?? 0, startedAt.bar, lastNudge, lastRest) + s.interval * MINUTE;
   if (t.now < next + GRACE_MS) return;
+  if (session !== "none") {
+    // The session has the bar, and opening Unglue would be refused: remind once it ends.
+    if (!waitingSaid) say("Break overdue, but a BUSY session is running: Unglue opens when it ends.");
+    waitingSaid = true;
+    return;
+  }
+  waitingSaid = false;
 
   // Overdue, and Unglue hasn't shown it: leave it a note to open on the reminder, then open it.
   store.data.nudge = String(t.now);
@@ -152,6 +177,7 @@ async function tick() {
   });
   if (!write.ok) throw new Error(`the BUSY Bar refused the note to Unglue (${write.status})`);
   const launch = await bar(`/api/apps/launch?app_id=${APP_ID}`, { method: "POST" });
+  if (launch.status === 409) return; // something with priority (a session that just started) has the bar: next time
   if (!launch.ok) throw new Error(`the BUSY Bar didn't open Unglue (${launch.status})`);
   lastNudge = t.now;
   say("Break overdue: opened Unglue on the bar.");

@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "version": 1,
+  "version": 2,
   "fields": {
     "interval_min": {
       "type": "integer",

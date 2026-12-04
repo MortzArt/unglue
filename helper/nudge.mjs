@@ -15,6 +15,8 @@
 //
 // Node.js 18 or newer, nothing else. It only talks to the bar. Stop it with Ctrl+C.
 
+import http from "node:http";
+
 const APP_ID = "dev.mortzart.unglue";
 const STORAGE_PATH = `/ext/apps_data/jsrunner/${APP_ID}.localstorage.json`;
 const MINUTE = 60000;
@@ -61,12 +63,29 @@ function fail(message) {
 const opts = parseArgs(process.argv.slice(2));
 const headers = opts.key ? { "X-API-Token": opts.key } : {};
 
+/** One request to the bar. node:http, not fetch: the bar's firmware pads Content-Length with spaces, which the
+ *  fetch of newer Node versions (26) refuses. Gives { status, ok, text }. */
+function request(path, { method = "GET", headers: extra = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(`http://${opts.bar}${path}`, { method, headers: { ...headers, ...extra, "Content-Length": Buffer.byteLength(body ?? "") }, timeout: 8000 }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => (text += chunk));
+      res.on("end", () => resolve({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, text }));
+      res.on("error", reject);
+    });
+    req.on("timeout", () => req.destroy(new Error("timed out")));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
 async function bar(path, init = {}) {
   let res;
   try {
-    res = await fetch(`http://${opts.bar}${path}`, { ...init, headers: { ...headers, ...init.headers }, signal: AbortSignal.timeout(8000) });
+    res = await request(path, init);
   } catch (err) {
-    throw new Error(`the BUSY Bar at ${opts.bar} didn't answer (${err?.cause?.code ?? err?.message ?? err})`);
+    throw new Error(`the BUSY Bar at ${opts.bar} didn't answer (${err?.code ?? err?.message ?? err})`);
   }
   if (res.status === 401 || res.status === 403) throw new Error(`the BUSY Bar at ${opts.bar} wants its HTTP API password (--key)`);
   return res;
@@ -75,7 +94,11 @@ async function bar(path, init = {}) {
 async function json(path) {
   const res = await bar(path);
   if (!res.ok) return { status: res.status, body: null };
-  return { status: res.status, body: await res.json() };
+  try {
+    return { status: res.status, body: JSON.parse(res.text) };
+  } catch {
+    throw new Error(`the BUSY Bar sent something that isn't JSON for ${path.split("?")[0]}`);
+  }
 }
 
 /** The bar's clock: its time in ms, and its local day of the week and minute of the day. */
